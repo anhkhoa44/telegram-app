@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QAI Store - Mini App</title>
+    <!-- Nhúng SDK Telegram Web App -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-in-stock: #0f5429;
+            --card-out-stock: #7a1d1d;
+            --text-color: #ffffff;
+            --border-radius: 10px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        .header {
+            margin-bottom: 15px;
+        }
+
+        .header h3 {
+            margin: 0 0 5px 0;
+            font-size: 18px;
+        }
+
+        .header p {
+            margin: 0;
+            font-size: 13px;
+            color: #aaaaaa;
+        }
+
+        /* Bố cục dạng lưới 3 cột */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        /* Kiểu dáng từng nút sản phẩm */
+        .grid-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 6px;
+            border-radius: var(--border-radius);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s ease, opacity 0.2s ease;
+            text-align: center;
+            border: none;
+            color: #ffffff;
+        }
+
+        .grid-item:active {
+            transform: scale(0.96);
+            opacity: 0.8;
+        }
+
+        /* Sản phẩm còn hàng */
+        .in-stock {
+            background-color: var(--card-in-stock);
+        }
+
+        /* Sản phẩm hết hàng */
+        .out-stock {
+            background-color: var(--card-out-stock);
+            opacity: 0.7;
+        }
+
+        .grid-item img {
+            width: 16px;
+            height: 16px;
+            object-fit: contain;
+        }
+
+        /* Nút chức năng ở dưới */
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: var(--border-radius);
+            border: none;
+            background-color: #2a2f38;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .action-btn.back {
+            background-color: #5c2020;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h3>Categories</h3>
+        <p>📊 In Stock · 📉 Out of stock</p>
+    </div>
+
+    <!-- Danh sách sản phẩm dạng Lưới -->
+    <div class="grid-container" id="productGrid"></div>
+
+    <!-- Nút điều hướng dưới cùng -->
+    <button class="action-btn" onclick="onSearchClick()">🔍 Search</button>
+    <button class="action-btn back" onclick="onBackClick()">« Back</button>
+
+    <script>
+        // Khởi tạo Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Mở rộng toàn màn hình Webview
+
+        // Danh sách dữ liệu sản phẩm mẫu
+        const products = [
+            { id: "chatgpt", name: "ChatGPT", icon: "https://cdn-icons-png.flaticon.com/512/12222/12222588.png", stock: true },
+            { id: "capcut", name: "CapCut", icon: "https://cdn-icons-png.flaticon.com/512/8207/8207567.png", stock: true },
+            { id: "canva", name: "Canva", icon: "https://cdn-icons-png.flaticon.com/512/5968/5968852.png", stock: true },
+            { id: "grok", name: "Grok", icon: "", stock: false },
+            { id: "gemini", name: "Gemini Ai", icon: "https://cdn-icons-png.flaticon.com/512/11865/11865326.png", stock: true },
+            { id: "nordvpn", name: "Nord Vpn", icon: "", stock: true },
+            { id: "outlook", name: "Outlook Email", icon: "", stock: true },
+            { id: "surfshark", name: "Surfshark", icon: "", stock: true },
+            { id: "lovable", name: "Lovable", icon: "", stock: true }
+        ];
+
+        // Render giao diện vào thẻ div
+        const container = document.getElementById("productGrid");
+        
+        products.forEach(prod => {
+            const btn = document.createElement("button");
+            btn.className = `grid-item ${prod.stock ? 'in-stock' : 'out-stock'}`;
+            
+            let iconHtml = prod.icon ? `<img src="${prod.icon}" alt="">` : '';
+            btn.innerHTML = `${iconHtml}<span>${prod.name}</span>`;
+
+            // Xử lý sự kiện khi bấm chọn sản phẩm
+            btn.onclick = () => {
+                if (!prod.stock) {
+                    alert("Sản phẩm này hiện đang hết hàng!");
+                    return;
+                }
+                
+                // Gửi thông tin sản phẩm về cho Bot Backend xử lý
+                const dataToSend = JSON.stringify({
+                    action: "select_product",
+                    product_id: prod.id,
+                    product_name: prod.name
+                });
+                
+                tg.sendData(dataToSend); // Gửi dữ liệu và tự động đóng Web App
+            };
+
+            container.appendChild(btn);
+        });
+
+        function onSearchClick() {
+            tg.sendData(JSON.stringify({ action: "search" }));
+        }
+
+        function onBackClick() {
+            tg.close(); // Đóng Web App
+        }
+    </script>
+</body>
+</html>
